@@ -9,11 +9,11 @@
   },
   "dependencies": {
     "@neon/auth": "latest",
-    "@neon/auth": "latest",
     "react": "latest",
     "react-dom": "latest"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "latest",
     "vite": "latest"
   }
 }
