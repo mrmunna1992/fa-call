@@ -77,8 +77,9 @@ function App() {
     try {
       let imageUrl = profileImage.trim();
       if (avatarFile) {
-        const sessionResult = await authClient.getSession();
-        const token = sessionResult?.data?.session?.token || sessionResult?.data?.token || session?.session?.token || session?.token;
+        const tokenResult = await authClient.token();
+        if (tokenResult?.error) throw new Error(tokenResult.error.message || "নিরাপত্তার টোকেন পাওয়া যায়নি।");
+        const token = tokenResult?.data?.token;
         if (!token) throw new Error("নিরাপত্তার জন্য আবার লগইন করে চেষ্টা করুন।");
         const signed = await fetch("https://br-aged-smoke-biyd006h-avatarupload.compute.c-5.ap-southeast-1.aws.neon.tech/", {
           method: "POST",
