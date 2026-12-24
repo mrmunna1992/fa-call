@@ -20,6 +20,8 @@ function App() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileImage, setProfileImage] = useState("");
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -73,8 +75,24 @@ function App() {
     setBusy(true);
     setMessage("");
     try {
+      let imageUrl = profileImage.trim();
+      if (avatarFile) {
+        const sessionResult = await authClient.getSession();
+        const token = sessionResult?.data?.session?.token || sessionResult?.data?.token || session?.session?.token || session?.token;
+        if (!token) throw new Error("নিরাপত্তার জন্য আবার লগইন করে চেষ্টা করুন।");
+        const signed = await fetch("https://br-aged-smoke-biyd006h-avatarupload.compute.c-5.ap-southeast-1.aws.neon.tech/", {
+          method: "POST",
+          headers: { "content-type": "application/json", "authorization": `Bearer ${token}` },
+          body: JSON.stringify({ contentType: avatarFile.type })
+        });
+        const signedData = await signed.json();
+        if (!signed.ok) throw new Error(signedData.error || "ছবি আপলোডের অনুমতি পাওয়া যায়নি।");
+        const uploaded = await fetch(signedData.uploadUrl, { method: "PUT", headers: signedData.headers, body: avatarFile });
+        if (!uploaded.ok) throw new Error("ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");
+        imageUrl = signedData.publicUrl;
+      }
       const changes = { name: profileName.trim() };
-      if (profileImage.trim()) changes.image = profileImage.trim();
+      if (imageUrl) changes.image = imageUrl;
       const result = await authClient.updateUser(changes);
       if (result?.error) throw new Error(result.error.message || "প্রোফাইল আপডেট করা যায়নি।");
       const current = await authClient.getSession();
@@ -111,11 +129,11 @@ function App() {
       <section className="auth-card">
         {user ? <div className="signed">
           {editingProfile ? <>
-            <h2>আপনার প্রোফাইল</h2><p>নাম ও প্রোফাইল ছবির লিংক যোগ করুন।</p>
+            <h2>আপনার প্রোফাইল</h2><p>নাম পরিবর্তন করুন এবং মোবাইল বা কম্পিউটার থেকে ছবি বাছাই করুন।</p>
             <form onSubmit={saveProfile} className="profile-form">
               <label>আপনার নাম<input required maxLength="80" value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="আপনার নাম" /></label>
-              <label>প্রোফাইল ছবির URL<input type="url" value={profileImage} onChange={e=>setProfileImage(e.target.value)} placeholder="https://example.com/photo.jpg" /></label>
-              {profileImage && <img className="profile-preview" src={profileImage} alt="প্রোফাইল ছবির প্রিভিউ" onError={e=>{e.currentTarget.style.display="none";}} />}
+              <label>প্রোফাইল ছবি (JPG, PNG, WebP)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0] || null;if(file && file.size>5*1024*1024){setMessage("ছবির আকার ৫ MB-এর কম হতে হবে।");e.target.value="";return;}setAvatarFile(file);setAvatarPreview(file?URL.createObjectURL(file):"");setProfileImage("");}} /></label>
+              {(avatarPreview || profileImage) && <img className="profile-preview" src={avatarPreview || profileImage} alt="প্রোফাইল ছবির প্রিভিউ" onError={e=>{e.currentTarget.style.display="none";}} />}
               <button type="submit" disabled={busy}>{busy ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ"}</button>
               <button type="button" className="secondary-action" onClick={()=>setEditingProfile(false)} disabled={busy}>ফিরে যান</button>
             </form>
@@ -123,7 +141,7 @@ function App() {
             {user.image ? <img className="profile-avatar" src={user.image} alt="প্রোফাইল ছবি" /> : <div className="user-icon">{(user.name || user.email || "F").charAt(0).toUpperCase()}</div>}
             <h2>স্বাগতম!</h2><p>আপনি FA Call-এ লগইন করেছেন।</p>
             <div className="user-email">{user.name || user.email || "Google ব্যবহারকারী"}</div>
-            <button onClick={()=>{setProfileName(user.name || "");setProfileImage(user.image || "");setEditingProfile(true);setMessage("");}}>প্রোফাইল সম্পাদনা</button>
+            <button onClick={()=>{setProfileName(user.name || "");setProfileImage(user.image || "");setAvatarFile(null);setAvatarPreview("");setEditingProfile(true);setMessage("");}}>প্রোফাইল সম্পাদনা</button>
             <button className="secondary-action" onClick={logout} disabled={busy}>{busy ? "অপেক্ষা করুন..." : "লগআউট"}</button>
           </>}
         </div> : <>
