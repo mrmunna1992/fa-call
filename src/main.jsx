@@ -50,6 +50,21 @@ function App() {
     }
   }
 
+  async function googleLogin() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "https://mrmunna1992.github.io/fa-call/"
+      });
+      if (result?.error) throw new Error(result.error.message || "Google দিয়ে লগইন করা যায়নি।");
+    } catch (error) {
+      setMessage(error?.message || "Google লগইনে সমস্যা হয়েছে।");
+      setBusy(false);
+    }
+  }
+
   async function logout() {
     setBusy(true);
     try {
@@ -69,18 +84,20 @@ function App() {
   return <main className="page">
     <header className="header"><a className="brand" href="#home"><span className="logo">FA</span> FA Call</a><span className="tag">Connect · Talk · Share</span></header>
     <section className="hero" id="home">
-      <div className="intro"><div className="eyebrow">সহজ, দ্রুত ও ব্যক্তিগত যোগাযোগ</div><h1>দূরত্ব যতই হোক,<br/><span>কথা হোক কাছাকাছি।</span></h1><p>FA Call-এ নিজের অ্যাকাউন্ট তৈরি করে যোগাযোগের নতুন অভিজ্ঞতার পথে এগিয়ে যান।</p><div className="pills"><span>✓ ইমেইল ও পাসওয়ার্ড</span><span>✓ SMS খরচ নেই</span><span>✓ নিরাপদ সেশন</span></div></div>
+      <div className="intro"><div className="eyebrow">সহজ, দ্রুত ও ব্যক্তিগত যোগাযোগ</div><h1>দূরত্ব যতই হোক,<br/><span>কথা হোক কাছাকাছি।</span></h1><p>FA Call-এ নিজের অ্যাকাউন্ট তৈরি করে যোগাযোগের নতুন অভিজ্ঞতার পথে এগিয়ে যান।</p><div className="pills"><span>✓ Google দিয়ে লগইন</span><span>✓ SMS খরচ নেই</span><span>✓ নিরাপদ সেশন</span></div></div>
       <section className="auth-card">
-        {user ? <div className="signed"><div className="user-icon">✓</div><h2>স্বাগতম!</h2><p>আপনি FA Call-এ লগইন করেছেন।</p><div className="user-email">{user.email || email}</div><button onClick={logout} disabled={busy}>{busy ? "অপেক্ষা করুন..." : "লগআউট"}</button></div> : <>
-          <div className="tabs"><button className={mode === "signin" ? "active" : ""} onClick={() => {setMode("signin");setMessage("");}}>লগইন</button><button className={mode === "signup" ? "active" : ""} onClick={() => {setMode("signup");setMessage("");}}>নতুন অ্যাকাউন্ট</button></div>
-          <h2>{mode === "signup" ? "অ্যাকাউন্ট তৈরি করুন" : "আপনার অ্যাকাউন্টে প্রবেশ করুন"}</h2><p className="sub">আপনার ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।</p>
+        {user ? <div className="signed"><div className="user-icon">✓</div><h2>স্বাগতম!</h2><p>আপনি FA Call-এ লগইন করেছেন।</p><div className="user-email">{user.name || user.email || "Google ব্যবহারকারী"}</div><button onClick={logout} disabled={busy}>{busy ? "অপেক্ষা করুন..." : "লগআউট"}</button></div> : <>
+          <h2>FA Call-এ প্রবেশ করুন</h2><p className="sub">বিনামূল্যে Google অ্যাকাউন্ট দিয়ে শুরু করুন।</p>
+          <button type="button" onClick={googleLogin} disabled={busy}>{busy ? "অপেক্ষা করুন..." : "Google দিয়ে চালিয়ে যান"}</button>
+          <div className="tabs" style={{marginTop:20}}><button className={mode === "signin" ? "active" : ""} onClick={() => {setMode("signin");setMessage("");}}>ইমেইল লগইন</button><button className={mode === "signup" ? "active" : ""} onClick={() => {setMode("signup");setMessage("");}}>নতুন অ্যাকাউন্ট</button></div>
+          <p className="sub">বিকল্প হিসেবে ইমেইল ও পাসওয়ার্ড ব্যবহার করতে পারেন।</p>
           <form onSubmit={submit}>
             {mode === "signup" && <label>আপনার নাম<input value={name} onChange={e=>setName(e.target.value)} placeholder="নাম লিখুন" autoComplete="name" /></label>}
             <label>ইমেইল<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" /></label>
             <label>পাসওয়ার্ড<input type="password" required minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="কমপক্ষে ৮ অক্ষর" autoComplete={mode === "signup" ? "new-password" : "current-password"} /></label>
             <button type="submit" disabled={busy}>{busy ? "অপেক্ষা করুন..." : mode === "signup" ? "অ্যাকাউন্ট তৈরি করুন" : "লগইন করুন"}</button>
           </form>
-          <p className="hint">নোট: আপাতত ইমেইল ভেরিফিকেশন বাধ্যতামূলক নয়। শক্তিশালী ও আলাদা পাসওয়ার্ড ব্যবহার করুন।</p>
+          <p className="hint">Google লগইনে SMS খরচ নেই। ইমেইল/পাসওয়ার্ড বিকল্পও রাখা হয়েছে।</p>
         </>}
         {message && <div className="message" role="status">{message}</div>}
       </section>
