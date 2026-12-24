@@ -6,7 +6,7 @@ import "./style.css";
 
 const authClient = createAuthClient(
   "https://ep-soft-queen-bim9eoge.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth",
-  { adapter: BetterAuthReactAdapter() }
+  { adapter: BetterAuthReactAdapter({ fetchOptions: { credentials: 'include' } }) }
 );
 
 function App() {
