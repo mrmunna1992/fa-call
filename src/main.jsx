@@ -77,10 +77,16 @@ function App() {
     try {
       let imageUrl = profileImage.trim();
       if (avatarFile) {
-        const tokenResult = await authClient.token();
-        if (tokenResult?.error) throw new Error(tokenResult.error.message || "নিরাপত্তার টোকেন পাওয়া যায়নি।");
-        const token = tokenResult?.data?.token;
-        if (!token) throw new Error("নিরাপত্তার জন্য আবার লগইন করে চেষ্টা করুন।");
+        let token = "";
+        try {
+          const tokenResult = await authClient.token();
+          if (!tokenResult?.error) token = tokenResult?.data?.token || "";
+        } catch (_) {}
+        if (!token) {
+          const sessionResult = await authClient.getSession();
+          token = sessionResult?.data?.session?.token || sessionResult?.data?.token || "";
+        }
+        if (!token) throw new Error("লগইন সেশন যাচাই করা যায়নি। আবার লগইন করুন।");
         const uploaded = await fetch("https://br-aged-smoke-biyd006h-avatarupload.compute.c-5.ap-southeast-1.aws.neon.tech/", {
           method: "POST",
           headers: { "content-type": avatarFile.type, "authorization": `Bearer ${token}` },
