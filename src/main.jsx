@@ -81,16 +81,15 @@ function App() {
         if (tokenResult?.error) throw new Error(tokenResult.error.message || "নিরাপত্তার টোকেন পাওয়া যায়নি।");
         const token = tokenResult?.data?.token;
         if (!token) throw new Error("নিরাপত্তার জন্য আবার লগইন করে চেষ্টা করুন।");
-        const signed = await fetch("https://br-aged-smoke-biyd006h-avatarupload.compute.c-5.ap-southeast-1.aws.neon.tech/", {
+        const uploaded = await fetch("https://br-aged-smoke-biyd006h-avatarupload.compute.c-5.ap-southeast-1.aws.neon.tech/", {
           method: "POST",
-          headers: { "content-type": "application/json", "authorization": `Bearer ${token}` },
-          body: JSON.stringify({ contentType: avatarFile.type })
+          headers: { "content-type": avatarFile.type, "authorization": `Bearer ${token}` },
+          body: avatarFile
         });
-        const signedData = await signed.json();
-        if (!signed.ok) throw new Error(signedData.error || "ছবি আপলোডের অনুমতি পাওয়া যায়নি।");
-        const uploaded = await fetch(signedData.uploadUrl, { method: "PUT", headers: signedData.headers, body: avatarFile });
-        if (!uploaded.ok) throw new Error("ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");
-        imageUrl = signedData.publicUrl;
+        const uploadedData = await uploaded.json().catch(() => ({}));
+        if (!uploaded.ok) throw new Error(uploadedData.error || "ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");
+        imageUrl = uploadedData.publicUrl;
+        if (!imageUrl) throw new Error("ছবির ঠিকানা পাওয়া যায়নি। আবার চেষ্টা করুন।");
       }
       const changes = { name: profileName.trim() };
       if (imageUrl) changes.image = imageUrl;
